@@ -1,0 +1,75 @@
+1. The problem
+You are building the core of a small incident-alerting service, similar in spirit to PagerDuty.
+Monitored services emit alerts. Your service ingests each alert, records it as an incident, and — depending on severity — notifies the on-call person. For the most severe alerts, “notify” means placing an automated phone call through an external telephony provider (we will use a mocked Exotel-style API).
+Build a small HTTP Service around this.
+1.1 Severity → notification rules
+CRITICAL → place a phone call via the Exotel mock to the on-call number for that service, with the alert message as the spoken text.
+WARNING → no phone call. Record the incident with notification status SKIPPED (reason: severity below threshold).
+INFO → record the incident only. No notification.
+1.2 Seed / configuration data (you may hardcode this)
+A static map of serviceId → on-call phone number. You do not need an API to manage this.
+Plain Text
+{
+  "svc-payments": "+919900112233",
+  "svc-checkout": "+919900445566",
+  "svc-search": "+919900778899"
+}
+
+
+1.3 APIs to implement
+(a) Ingest an alert
+POST /alert — accepts an alert, creates an incident, applies the notification rules above, and returns the created incident.
+Request body:
+Plain Text
+{
+  "serviceId": "svc-payments",
+  "severity": "CRITICAL",
+  "title": "Payment gateway timeout",
+  "description": "99 latency > 5s for 3 minutes",
+  "dedupKey": "payments-latency-001",
+  "timestamp": "2026-06-09T10:15:30Z";
+
+}
+ "2010-09-09"{
+
+  "incidentId": "inc-1029",
+
+  "serviceId": "svc-payments",
+
+  "severity": "CRITICAL",
+
+  "title": "Payment gateway timeout",
+
+  "description": "p99 latency > 5s for 3 minutes",
+
+  "status": "NOTIFIED",
+
+  "createdAt": "2026-06-09T10:15:31Z",
+
+  "notification": {
+
+    "channel": "PHONE",
+
+    "status": "SENT",
+
+    "providerCallId": "CA-7781",
+
+    "lastError": null
+
+  }
+
+}
+ 
+POST {EXOTEL_BASE_URL}/v1/calls
+{
+  "to": "+919900112233",
+  "message": "CRITICAL: Payment gateway timeout on svc-payments"
+}
+Response
+Success — HTTP 200:
+{
+  "callSid": "CA-7781",
+  "status": "queued"
+}
+ 
+mubin.a@keka.com
